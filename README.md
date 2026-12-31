@@ -35,6 +35,25 @@ The User Plane Functions use a patched build of `oai-upf-vpp`:
    docker compose -f docker-compose-ue.yaml up -d
    ```
 
+## How It Works & Testing (ULCL Routing)
+
+The Uplink Classifier (`upf-ulcl`) inspects uplink traffic from the UE and routes it selectively between two Data Networks (DNs) based on the destination IP:
+
+- **Local (Edge) DN:** Traffic directed to **`172.31.6.161`** is steered to the local/edge Data Network (`oai-ext-dn-edge` / `mec-app`).
+- **Central (Internet) DN:** All other destination IPs are forwarded to the central Data Network (`oai-ext-dn-internet`).
+
+To verify the routing from the emulated UE, run a ping over the `uesimtun0` interface:
+
+```bash
+docker exec -it ueransim ping -I uesimtun0 <ip>
+```
+
+For example, test the local edge path with:
+
+```bash
+docker exec -it ueransim ping -I uesimtun0 172.31.6.161
+```
+
 ## Connecting Different RANs
 
 This 5G Core is RAN-agnostic and can be paired with any 3GPP-compliant SA gNB (software-emulated or hardware-based):
@@ -44,6 +63,6 @@ This 5G Core is RAN-agnostic and can be paired with any 3GPP-compliant SA gNB (s
 
 ## Credits & License
 
-- Original reference: [`OpenAirInterface\oai-cn5g-fed\DEPLOY_SA5G_ULCL.md`](https://github.com/openairinterface/oai-cn5g-fed/blob/develop/docs/DEPLOY_SA5G_ULCL.md)
+- Original reference: [OpenAirInterface `oai-cn5g-fed` – `DEPLOY_SA5G_ULCL.md`](https://github.com/openairinterface/oai-cn5g-fed/blob/develop/docs/DEPLOY_SA5G_ULCL.md)
 - Intended for **study, testing, and research purposes only**.
-- See [NOTICE.md](NOTICE.md), [MODIFICATIONS.md](MODIFICATIONS.md) and [licenses/](licenses/).
+- See `LICENSE` and `NOTICE.md` (if included) for attribution and license details.
