@@ -1,0 +1,26 @@
+decision_supi1:
+  supi_imsi: "001010000000001"
+  pcc_rules: 
+    - edge-rule-restricted   
+    - internet-rule
+
+decision_dnn:
+  dnn: default
+  pcc_rules:
+    - edge-rule-restricted
+    - internet-rule
+
+decision_default:
+  default: true
+  pcc_rules:
+    - edge-rule-restricted
+    - internet-rule
+
+decision_slice:
+  slice: 
+    sst: 1
+    sd: "FFFFFF"             
+  pcc_rules:
+    - edge-rule-restricted
+    - internet-rule
+

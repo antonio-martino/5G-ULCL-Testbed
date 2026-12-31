@@ -1,0 +1,153 @@
+############# Common configuration
+log_level:
+  upf: error
+  general: debug
+
+register_nf:
+  general: yes
+
+http_version: 2
+
+############## SBI Interfaces
+nfs:
+  amf:
+    host: oai-amf
+    sbi:
+      port: 8080
+      api_version: v1
+      interface_name: eth0
+    n2:
+      interface_name: eth0
+      port: 38412
+  smf:
+    host: oai-smf
+    sbi:
+      port: 8080
+      api_version: v1
+      interface_name: eth0
+    n4:
+      interface_name: eth0
+      port: 8805
+  udm:
+    host: oai-udm
+    sbi:
+      port: 8080
+      api_version: v1
+      interface_name: eth0
+  udr:
+    host: oai-udr
+    sbi:
+      port: 8080
+      api_version: v1
+      interface_name: eth0
+  ausf:
+    host: oai-ausf
+    sbi:
+      port: 8080
+      api_version: v1
+      interface_name: eth0
+  pcf:
+    host: oai-pcf
+    sbi:
+      port: 8080
+      api_version: v1
+      interface_name: eth0
+  nrf:
+    host: oai-nrf
+    sbi:
+      port: 8080
+      api_version: v1
+      interface_name: eth0
+
+database:
+  host: mysql
+  user: test
+  type: mysql
+  password: test
+  database_name: oai_db
+  generate_random: true
+  connection_timeout: 300
+
+snssais:
+  - &embb_slice_db
+    sst: 1
+    sd: FFFFFF
+
+############# NF-specific configuration
+amf:
+  pid_directory: "/var/run"
+  amf_name: "OAI-AMF"
+  support_features_options:
+    enable_simple_scenario: no
+    enable_nssf: no
+    enable_smf_selection: yes
+  relative_capacity: 30
+  statistics_timer_interval: 20
+  emergency_support: false
+  served_guami_list:
+    - mcc: 001
+      mnc: 01
+      amf_region_id: 01
+      amf_set_id: 001
+      amf_pointer: 01
+  plmn_support_list:
+    - mcc: 001
+      mnc: 01
+      tac: 0x0001
+      nssai:
+        - *embb_slice_db
+  supported_integrity_algorithms:
+    - "NIA2"
+    - "NIA1"
+    - "NIA0"
+  supported_encryption_algorithms:
+    - "NEA0"
+    - "NEA2"
+    - "NEA1"
+
+smf:
+  ue_mtu: 1500
+  support_features:
+    use_local_subscription_info: no
+    use_local_pcc_rules: no
+  upfs:
+    - host: ulcl.node.5gcn.mnc01.mcc001.3gppnetwork.org
+      config:
+        enable_usage_reporting: yes
+    - host: aupf1.node.5gcn.mnc01.mcc001.3gppnetwork.org
+      config:
+        enable_usage_reporting: no
+    - host: aupf2.node.5gcn.mnc01.mcc001.3gppnetwork.org
+      config:
+        enable_usage_reporting: no
+  ue_dns:
+    primary_ipv4: "172.21.3.100"
+    secondary_ipv4: "8.8.8.8"
+  ims:
+    pcscf_ipv4: "127.0.0.1"
+  smf_info:
+    sNssaiSmfInfoList:
+      - sNssai: *embb_slice_db
+        dnnSmfInfoList:
+          - dnn: "default"
+          - dnn: "oai"
+  local_subscription_infos:
+    - single_nssai: *embb_slice_db
+      dnn: "default"
+      qos_profile:
+        5qi: 6
+
+dnns:
+  - dnn: "oai"
+    pdu_session_type: "IPV4"
+    ipv4_subnet: "172.16.0.0/24"
+  - dnn: "default"
+    pdu_session_type: "IPV4"
+    ipv4_subnet: "172.16.255.0/24"
+
+pcf:
+  local_policy:
+    pcc_rules_path: /openair-pcf/policies/pcc_rules
+    policy_decisions_path: /openair-pcf/policies/policy_decisions
+    traffic_rules_path: /openair-pcf/policies/traffic_rules
+

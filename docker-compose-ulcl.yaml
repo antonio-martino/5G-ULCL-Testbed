@@ -1,0 +1,377 @@
+services:
+    mysql:
+        container_name: "mysql"
+        image: mysql:8.0
+        volumes:
+            - ./database/oai_db.sql:/docker-entrypoint-initdb.d/oai_db.sql
+            - ./healthscripts/mysql-healthcheck.sh:/tmp/mysql-healthcheck.sh
+        environment:
+            - TZ=Europe/Paris
+            - MYSQL_DATABASE=oai_db
+            - MYSQL_USER=test
+            - MYSQL_PASSWORD=test
+            - MYSQL_ROOT_PASSWORD=linux
+        healthcheck:
+            test: /bin/bash -c "/tmp/mysql-healthcheck.sh"
+            interval: 5s
+            timeout: 2s
+            retries: 10
+        cpuset: ''
+        networks:
+            public_net:
+                ipv4_address: 172.31.0.131
+                
+    oai-udr:
+        container_name: "oai-udr"
+        image: oaisoftwarealliance/oai-udr:v2.2.0
+        expose:
+            - 80/tcp
+            - 8080/tcp
+        volumes:
+            - ./conf/config.yaml:/openair-udr/etc/config.yaml
+        environment:
+            - TZ=Europe/Paris
+        depends_on:
+            - mysql
+            - oai-nrf
+        networks:
+            public_net:
+                ipv4_address: 172.31.0.136
+
+    oai-udm:
+        container_name: "oai-udm"
+        image: oaisoftwarealliance/oai-udm:v2.2.0
+        expose:
+            - 80/tcp
+            - 8080/tcp
+        volumes:
+            - ./conf/config.yaml:/openair-udm/etc/config.yaml
+        environment:
+            - TZ=Europe/Paris
+        depends_on:
+            - oai-nrf
+        networks:
+            public_net:
+                ipv4_address: 172.31.0.137
+
+    oai-ausf:
+        container_name: "oai-ausf"
+        image: oaisoftwarealliance/oai-ausf:v2.2.0
+        expose:
+            - 80/tcp
+            - 8080/tcp
+        volumes:
+            - ./conf/config.yaml:/openair-ausf/etc/config.yaml
+        environment:
+            - TZ=Europe/Paris
+        depends_on:
+            - oai-nrf
+        networks:
+            public_net:
+                ipv4_address: 172.31.0.138
+
+    oai-nrf:
+        container_name: "oai-nrf"
+        image: oaisoftwarealliance/oai-nrf:v2.2.0
+        expose:
+            - 80/tcp
+            - 8080/tcp
+        volumes:
+            - ./conf/config.yaml:/openair-nrf/etc/config.yaml
+        environment:
+            - TZ=Europe/Paris
+        networks:
+            public_net:
+                ipv4_address: 172.31.0.130
+
+    oai-amf:
+        container_name: "oai-amf"
+        image: oaisoftwarealliance/oai-amf:v2.2.0
+        expose:
+            - 80/tcp
+            - 8080/tcp
+            - 38412/sctp
+        volumes:
+            - ./conf/config.yaml:/openair-amf/etc/config.yaml
+        environment:
+            - TZ=Europe/Paris
+        depends_on:
+            - mysql
+            - oai-nrf
+        networks:
+            public_net:
+                ipv4_address: 172.31.0.132
+
+    oai-smf:
+        container_name: "oai-smf"
+        image: oaisoftwarealliance/oai-smf:v2.2.0
+        expose:
+            - 80/tcp
+            - 8080/tcp
+            - 8805/udp
+        volumes:
+            - ./conf/config.yaml:/openair-smf/etc/config.yaml
+        environment:
+            - TZ=Europe/Paris
+        extra_hosts:
+            - "ulcl.node.5gcn.mnc01.mcc001.3gppnetwork.org:172.31.0.201"
+            - "aupf1.node.5gcn.mnc01.mcc001.3gppnetwork.org:172.31.0.202"
+            - "aupf2.node.5gcn.mnc01.mcc001.3gppnetwork.org:172.31.0.203"            
+        depends_on:
+            - oai-nrf
+        networks:
+            public_net:
+                ipv4_address: 172.31.0.133
+
+    oai-pcf:
+        container_name: "oai-pcf"
+        image: oaisoftwarealliance/oai-pcf:v2.2.0
+        expose:
+            - 80/tcp
+            - 8080/tcp
+        volumes:
+            - ./policies:/openair-pcf/policies
+            - ./conf/config.yaml:/openair-pcf/etc/config.yaml
+        environment:
+            - TZ=Europe/Paris
+        depends_on:
+            - oai-nrf
+        networks:
+            public_net:
+                ipv4_address: 172.31.0.142                
+    
+    upf-ulcl:
+        container_name: "upf-ulcl"
+        image: antoniomartino22/upf-vpp-fix:qfi1-src
+        privileged: true
+        environment:
+            - IF_1_IP=172.31.0.201
+            - IF_1_TYPE=N4
+            - IF_2_IP=172.31.2.201
+            - IF_2_TYPE=N3
+            - IF_2_NWI=access.5gcn.mnc01.mcc001.3gppnetwork.org
+            - IF_2_DNAI=access
+            - IF_3_IP=172.31.3.201
+            - IF_3_TYPE=N9
+            - IF_3_NWI=aupf1.node.5gcn.mnc01.mcc001.3gppnetwork.org
+            - IF_3_DNAI=aupf1
+            - IF_4_IP=172.31.4.201
+            - IF_4_TYPE=N9
+            - IF_4_NWI=aupf2.node.5gcn.mnc01.mcc001.3gppnetwork.org
+            - IF_4_DNAI=aupf2
+            - NAME=ULCL
+            - MNC=01
+            - MCC=001
+            - REALM=3gppnetwork.org
+            - VPP_MAIN_CORE=0
+            - VPP_CORE_WORKER=1
+            - VPP_PLUGIN_PATH=/usr/lib/x86_64-linux-gnu/vpp_plugins/
+            - SNSSAI_SD=FFFFFF 
+            - SNSSAI_SST=1
+            - DNN=default
+            - REGISTER_NRF=yes
+            - NRF_IP_ADDR=172.31.0.130
+            - NRF_PORT=8080
+            - HTTP_VERSION=2
+        depends_on:
+            - oai-nrf
+        healthcheck:
+            test: /bin/bash -c "pgrep vpp"
+            interval: 10s
+            timeout: 5s
+            retries: 5
+        networks:
+            public_net:
+                ipv4_address: 172.31.0.151
+            public_net_access:
+                ipv4_address: 172.31.2.151
+            public_net_core11:
+                ipv4_address: 172.31.3.151
+            public_net_core21:
+                ipv4_address: 172.31.4.151    
+    
+    upf-aupf1:
+        image: antoniomartino22/upf-vpp-fix:qfi1-src
+        privileged: true
+        container_name: "upf-aupf1"
+        environment:
+            - IF_1_IP=172.31.0.202
+            - IF_1_TYPE=N4
+            - IF_2_IP=172.31.3.202
+            - IF_2_TYPE=N9
+            - IF_2_NWI=ulcl.node.5gcn.mnc01.mcc001.3gppnetwork.org
+            - IF_2_DNAI=ulcl
+            - IF_3_IP=172.31.5.202
+            - IF_3_TYPE=N6
+            - IF_3_NWI=internet.5gcn.mnc01.mcc001.3gppnetwork.org
+            - IF_3_DNAI=internet
+            - IF_3_IP_REMOTE=172.31.5.160
+            - NAME=AUPF1
+            - MNC=01
+            - MCC=001
+            - REALM=3gppnetwork.org
+            - VPP_MAIN_CORE=2
+            - VPP_CORE_WORKER=3
+            - VPP_PLUGIN_PATH=/usr/lib/x86_64-linux-gnu/vpp_plugins/
+            - SNSSAI_SD=FFFFFF
+            - SNSSAI_SST=1
+            - DNN=default
+            - REGISTER_NRF=yes
+            - NRF_IP_ADDR=172.31.0.130
+            - NRF_PORT=8080
+            - HTTP_VERSION=2
+        depends_on:
+            - oai-nrf
+        healthcheck:
+            test: /bin/bash -c "pgrep vpp"
+            interval: 10s
+            timeout: 5s
+            retries: 5
+        networks:
+            public_net:
+                ipv4_address: 172.31.0.152
+            public_net_core11:
+                ipv4_address: 172.31.3.152
+            public_net_core12:
+                ipv4_address: 172.31.5.152    
+
+    upf-aupf2:
+        image: antoniomartino22/upf-vpp-fix:qfi1-src
+        privileged: true
+        container_name: "upf-aupf2"
+        environment:
+            - IF_1_IP=172.31.0.203
+            - IF_1_TYPE=N4
+            - IF_2_IP=172.31.4.203
+            - IF_2_TYPE=N9
+            - IF_2_NWI=ulcl.node.5gcn.mnc01.mcc001.3gppnetwork.org
+            - IF_2_DNAI=ulcl
+            - IF_3_IP=172.31.6.203
+            - IF_3_TYPE=N6
+            - IF_3_NWI=edge.5gcn.mnc01.mcc001.3gppnetwork.org
+            - IF_3_DNAI=edge
+            - IF_3_IP_REMOTE=172.31.6.160
+            - NAME=AUPF2
+            - MNC=01
+            - MCC=001
+            - REALM=3gppnetwork.org
+            - VPP_MAIN_CORE=4
+            - VPP_CORE_WORKER=5
+            - VPP_PLUGIN_PATH=/usr/lib/x86_64-linux-gnu/vpp_plugins/
+            - SNSSAI_SD=FFFFFF
+            - SNSSAI_SST=1
+            - DNN=default
+            - REGISTER_NRF=yes
+            - NRF_IP_ADDR=172.31.0.130
+            - NRF_PORT=8080
+            - HTTP_VERSION=2
+        depends_on:
+            - oai-nrf
+        healthcheck:
+            test: /bin/bash -c "pgrep vpp"
+            interval: 10s
+            timeout: 5s
+            retries: 5
+        networks:
+            public_net:
+                ipv4_address: 172.31.0.153
+            public_net_core21:
+                ipv4_address: 172.31.4.153
+            public_net_core22:
+                ipv4_address: 172.31.6.153
+
+    oai-ext-dn-internet:
+        image: oaisoftwarealliance/trf-gen-cn5g:latest
+        privileged: true
+        init: true
+        container_name: "oai-ext-dn-internet"
+        entrypoint: /bin/bash -c \
+            "iptables -t nat -A POSTROUTING -o eth0 -j MASQUERADE;"\
+            "ip route add 172.16.0.0/16 via 172.31.5.202 dev eth0;"\
+            "tc qdisc add dev eth0 root netem delay 25ms;"\
+            "ip route; sleep infinity"
+        command: ["/bin/bash", "-c", "trap : SIGTERM SIGINT; sleep infinity & wait"]
+        healthcheck:
+            test: /bin/bash -c "iptables -L -t nat | grep MASQUERADE"
+            interval: 10s
+            timeout: 5s
+            retries: 5
+        networks:
+            public_net_core12:
+                ipv4_address: 172.31.5.160
+
+    oai-ext-dn-edge:
+        image: oaisoftwarealliance/trf-gen-cn5g:latest
+        privileged: true
+        init: true
+        container_name: "oai-ext-dn-edge"
+        entrypoint: /bin/bash -c \
+            "iptables -t nat -A POSTROUTING -o eth0 -j MASQUERADE;"\
+            "ip route add 172.16.0.0/16 via 172.31.6.203 dev eth0; ip route; sleep infinity"
+        command: ["/bin/bash", "-c", "trap : SIGTERM SIGINT; sleep infinity & wait"]
+        healthcheck:
+            test: /bin/bash -c "iptables -L -t nat | grep MASQUERADE"
+            interval: 10s
+            timeout: 5s
+            retries: 5
+        networks:
+            public_net_core22:
+                ipv4_address: 172.31.6.160
+
+    mec-app:
+        image: nginx:alpine          
+        container_name: "mec-app"
+        cap_add:
+            - NET_ADMIN
+        command: >
+            /bin/sh -c "ip route add 172.16.0.0/16 via 172.31.6.203 &&
+            nginx -g 'daemon off;'"
+        networks:
+            public_net_core22:
+                ipv4_address: 172.31.6.161
+
+networks:
+    public_net:
+        driver: bridge
+        name: demo-oai-public-net
+        ipam:
+            config:
+                - subnet: 172.31.0.0/24
+        driver_opts:
+            com.docker.network.bridge.name: "demo-oai"
+    public_net_access:
+        name: oai-public-access
+        ipam:
+            config:
+                - subnet: 172.31.2.0/24
+        driver_opts:
+            com.docker.network.bridge.name: "cn5g-access"
+    public_net_core11:
+        name: oai-public-core11
+        ipam:
+            config:
+                - subnet: 172.31.3.0/24
+        driver_opts:
+            com.docker.network.bridge.name: "cn5g-core-11"
+    public_net_core21:
+        name: oai-public-core21
+        ipam:
+            config:
+                - subnet: 172.31.4.0/24
+        driver_opts:
+            com.docker.network.bridge.name: "cn5g-core-21"
+    public_net_core12:
+        name: oai-public-core12
+        ipam:
+            config:
+                - subnet: 172.31.5.0/24
+        driver_opts:
+            com.docker.network.bridge.name: "cn5g-core-12"
+    public_net_core22:
+        name: oai-public-core22
+        ipam:
+            config:
+                - subnet: 172.31.6.0/24
+        driver_opts:
+            com.docker.network.bridge.name: "cn5g-core-22"
+

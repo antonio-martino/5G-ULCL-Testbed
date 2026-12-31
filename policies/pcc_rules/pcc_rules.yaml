@@ -1,0 +1,16 @@
+internet-rule:
+  flowInfos:
+    - flowDescription: permit out ip from any to assigned
+    - flowDescription: permit out ip from assigned to any
+  precedence: 10
+  refTcData:
+    - internet-scenario
+
+edge-rule-restricted:
+  flowInfos:
+    - flowDescription: permit out ip from 172.31.6.161 to assigned
+    - flowDescription: permit out ip from assigned to 172.31.6.161
+  precedence: 9
+  refTcData:
+    - edge-scenario
+
